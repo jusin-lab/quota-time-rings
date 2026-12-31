@@ -18,7 +18,7 @@ const icons=[{src:'data:image/png;base64,'+iconBytes.toString('base64'),mimeType
 // Official entrypoint fallback uses initialize.serverInfo.icons for local MCP servers.
 const server=new McpServer({name:'quota-rings',title:'Quota Time Rings',version:VERSION,icons});
 for(const resourceUri of [URI,LEGACY_URI]) registerAppResource(server,resourceUri===URI?'quota-rings-panel-'+VERSION:'quota-rings-panel-legacy',resourceUri,{},async()=>({contents:[{uri:resourceUri,mimeType:RESOURCE_MIME_TYPE,text:html,
-  _meta:{'openai/ui':{preferredDisplayMode:'fullscreen',availableDisplayModes:['inline','fullscreen']},ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:[]}},'openai/widgetDescription':'Three nested rings show remaining Codex quota, natural-window time, and a separately sourced community reset prediction. Unknown prediction remains unknown.'}}]}));
+  _meta:{'openai/ui':{preferredDisplayMode:'fullscreen',availableDisplayModes:['inline','fullscreen']},ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:[]}},'openai/widgetDescription':'Three nested rings show remaining Codex quota, natural-window time, and an AIHOT reset-credit forecast. Unknown prediction remains unknown.'}}]}));
 const meta={ui:{resourceUri:URI},'openai/outputTemplate':URI,'openai/widgetAccessible':true};
 const sidebarMeta={...meta,'openai/ui':{entrypoints:[{type:'global'}]}};
 const annotations={readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false};
@@ -30,5 +30,24 @@ const readResetSignal=createResetSignalReader();
 registerAppTool(server,'check_setup',{title:'Check setup',description:'Read-only local startup check for Node.js 20+, Codex App Server and ChatGPT sign-in mode via account/read with refreshToken false. Returns only status enums, never account details or credentials. Does not sign in, switch accounts or change settings. A recognized sign-in does not prove quota availability.',inputSchema:{},annotations,_meta:{...meta,ui:{...meta.ui,visibility:['app']}}},async()=>({structuredContent:await checkSetup(),content:[{type:'text',text:'Local setup check completed. See the localized status and next steps in the panel.'}]}));
 registerAppTool(server,'read_quota',{title:'额度时间环',description:'Read quota windows through the official local Codex App Server account/rateLimits/read endpoint and show remaining quota and reset-window time in nested rings. Read-only. No credentials, history, browser cookies, API keys, or raw account identifiers are read by this quota reader. Not a general ChatGPT model quota API.',inputSchema:{forceRefresh:z.boolean().optional()},annotations,_meta:sidebarMeta},async(args)=>reply(await readQuota(args)));
 registerAppTool(server,'demo_quota',{title:'演示额度时间环',description:'Show explicitly simulated data for UI evaluation: 80% quota and 30% time remaining in an example window. Does not read any account. Use only when the user requests demo or simulated data.',inputSchema:{},annotations,_meta:meta},async()=>reply(demoSnapshot()));
-registerAppTool(server,'read_reset_signal',{title:'Extra reset prediction',description:'Read current public Tibo reset signals from the independent GitHub archive and return a clearly labeled, reproducible weekday estimate. Assumed Pacific timezone is disclosed, never asserted as the author’s location. Separate from official account quota resets. Anonymous public GET only; no account data sent, no credentials, no probabilities. Cached 15 minutes; retains old data with error status if refresh fails.',inputSchema:{forceRefresh:z.boolean().optional()},annotations:{...annotations,openWorldHint:true},_meta:meta},async(args)=>{const snapshot=await readResetSignal(args);return {structuredContent:snapshot,content:[{type:'text',text:snapshot.retrieval==='error'?'The public source could not be refreshed. Any retained forecast is marked stale.':snapshot.signal?'Read public community reset evidence. Any countdown is a stated estimate, separate from the official natural account reset. Source and assumptions are shown in the panel.':'The public source contains no supported reset estimate. No countdown was invented.'}]};});
+registerAppTool(server,'read_reset_signal',{
+  title:'AIHOT reset-credit forecast',
+  description:'Read public Codex reset-credit announcements, estimated delivery windows and published redemption deadlines from AIHOT. An anonymous GET sends no account data. Cached 15 minutes. Failed refreshes retain stale results. Personal eligibility, usage and expiration are unknown.',
+  inputSchema:{forceRefresh:z.boolean().optional()},
+  annotations:{...annotations,openWorldHint:true},
+  _meta:meta,
+},async args => {
+  const snapshot = await readResetSignal(args);
+  const window = snapshot.signal?.prediction;
+  let message = 'AIHOT 暂无下一轮重置卡发放预告。';
+  if (snapshot.retrieval === 'error') {
+    message = 'AIHOT 刷新失败，如有缓存请留意上次检查时间。';
+  } else if (window) {
+    message = 'AIHOT 提供了重置卡预计发放时段，实际到账以账户为准。';
+  } else if (snapshot.signal) {
+    message = 'AIHOT 有重置卡发放预告，具体时段待定。';
+  }
+  if (snapshot.redemption) message += ' 公开兑换期限见面板，请核对账户内的有效期。';
+  return {structuredContent:snapshot,content:[{type:'text',text:message}]};
+});
 await server.connect(new StdioServerTransport());

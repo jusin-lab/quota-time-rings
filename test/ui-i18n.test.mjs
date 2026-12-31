@@ -464,3 +464,27 @@ test('unrecognized setup response is never displayed as ready and raw text is no
  const h=await harness({respond:name=>name==='check_setup'?{source:'setup-check',node:'ok',codex:'ok',login:'<img src=x>',errorCode:'private-secret'}:undefined});
  assert.equal(h.get('setup-status').textContent,'Setup check unavailable');assert.equal(h.get('setup-login').textContent,'Unknown');assert.ok(!h.get('setup-guidance').textContent.includes('private-secret'));
 });
+
+test('AIHOT credit panel distinguishes an empty calendar, delivery and redemption',async()=>{
+ const provider={id:'aihot-codex-resets',name:'AIHOT',url:'https://aihot.news/codex-reset'};
+ const empty=signal({}, {sourceProvider:provider,signal:null,status:'unknown',verification:'unavailable'});
+ const h=await harness({hostLocale:'zh-CN',signal:empty});
+ assert.equal(h.get('prediction-source').attrs.href,provider.url);
+ assert.match(h.get('prediction-reason').textContent,/暂无发卡预告/);
+ assert.equal(h.get('prediction-value').textContent,'—');
+ assert.equal(h.get('credit-deadline').hidden,true);
+ const live=signal({earliestAt:iso(NOW+DAY),latestAt:iso(NOW+2*DAY),timeZone:'Asia/Shanghai',timeBasis:'explicit-source',windowSource:'estimate'},
+   {sourceProvider:provider,redemption:{redeemBefore:iso(NOW+60000),scope:'Plus'}});
+ const active=await harness({hostLocale:'zh-CN',signal:live});
+ assert.equal(active.get('prediction-title').textContent,'重置卡发放');
+ assert.match(active.get('prediction-reason').textContent,/预计发放时段/);
+ assert.equal(active.get('prediction-value').textContent,'14–29');
+ assert.match(active.get('credit-deadline').textContent,/公开兑换截止时间.*Plus/);
+ await active.tick(60000);
+ assert.equal(active.get('credit-deadline').hidden,true);
+});
+test('upgrade drops the old GitHub prediction from panel storage',async()=>{
+ const h=await harness({storage:{'quota-rings-signal-v1':JSON.stringify(inference())},holdInitialize:true});
+ assert.equal(h.get('prediction-value').textContent,'—');
+ assert.equal(h.get('prediction-source').hidden,true);
+});

@@ -17,7 +17,7 @@
 <main id="main" aria-label="Quota and reset outlook">
 <h1 class="sr-only" id="title">Quota Time Rings</h1>
 <div class="controls">
-<span id="build-version" style="font-size:10px;color:var(--muted);margin-right:auto">v0.3.5</span>
+<span id="build-version" style="font-size:10px;color:var(--muted);margin-right:auto">v0.4.0</span>
 <div class="status" id="status" data-state="loading" role="status" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="status-hint"></span><span id="freshness" class="sr-only">Waiting for data</span></div>
 <button id="refresh" class="icon-button" type="button" aria-label="Refresh quota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 17.9 17"/></svg><span id="refresh-label" class="sr-only">Refresh quota</span></button>
 <button id="help-toggle" class="icon-button" type="button" aria-label="Help &amp; setup" aria-expanded="false" aria-controls="help-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg></button>
@@ -39,6 +39,7 @@
 </div>
 <p class="refresh-meta" id="quota-refresh-meta" aria-live="off"></p>
 <p class="source-note" id="prediction-note"><a id="prediction-source" target="_blank" rel="noopener noreferrer" hidden></a><span id="prediction-reason"></span><span id="prediction-update"></span></p>
+<p class="source-note" id="credit-deadline" hidden></p>
 <div class="setup-summary" id="setup-summary" role="status" aria-live="polite"><span id="setup-status"></span><button class="text-button" id="setup-help" type="button">Help &amp; setup</button></div>
 <section class="recovery" id="quota-recovery" aria-labelledby="quota-recovery-title" hidden><h2 id="quota-recovery-title">Next steps</h2><p id="quota-recovery-text" role="status" aria-live="polite"></p><div class="help-actions"><button class="text-button" id="quota-retry" type="button">Refresh quota</button><button class="text-button" id="quota-help" type="button">Help &amp; setup</button></div></section>
 <section class="recovery" id="source-recovery" aria-labelledby="source-recovery-title" hidden><h2 id="source-recovery-title">Next steps</h2><p id="source-recovery-text" role="status" aria-live="polite"></p><button class="text-button" id="source-retry" type="button">Check signal</button></section>
@@ -481,6 +482,73 @@ const helpStrings={
 };
 for(const [key,strings]of Object.entries(helpStrings))Object.assign(dictionaries[key],strings);
 
+const creditStrings={
+  "en": {
+    "creditTitle": "Reset credit",
+    "creditNone": "No upcoming credit announced",
+    "creditEstimate": "Estimated delivery",
+    "creditSchedule": "Announced delivery",
+    "creditDeadline": "Public redemption deadline · {date}",
+    "creditHelp": "AIHOT tracks reset credits. Check your account for receipt and expiry.",
+    "creditUnknownZone": "Time zone unknown"
+  },
+  "zh-CN": {
+    "creditTitle": "重置卡发放",
+    "creditNone": "暂无发卡预告",
+    "creditEstimate": "预计发放时段",
+    "creditSchedule": "预告发放时间",
+    "creditDeadline": "公开兑换截止时间 · {date}",
+    "creditHelp": "AIHOT 提供重置卡发放信息。个人到账和有效期请在账户中确认。",
+    "creditUnknownZone": "时区待定"
+  },
+  "zh-TW": {
+    "creditTitle": "重置卡發放",
+    "creditNone": "暫無發卡預告",
+    "creditEstimate": "預計發放時段",
+    "creditSchedule": "預告發放時間",
+    "creditDeadline": "公開兌換截止時間 · {date}",
+    "creditHelp": "AIHOT 提供重置卡發放資訊。個人到帳和有效期限請在帳戶中確認。",
+    "creditUnknownZone": "時區待定"
+  },
+  "ja": {
+    "creditTitle": "リセットカード",
+    "creditNone": "配布予告なし",
+    "creditEstimate": "配布予想時間",
+    "creditSchedule": "配布予定時間",
+    "creditDeadline": "公開された引換期限 · {date}",
+    "creditHelp": "AIHOT の配布情報です。受け取りと有効期限はアカウントでご確認ください。",
+    "creditUnknownZone": "タイムゾーン未定"
+  },
+  "es": {
+    "creditTitle": "Crédito de reinicio",
+    "creditNone": "Sin anuncio de entrega",
+    "creditEstimate": "Entrega estimada",
+    "creditSchedule": "Entrega anunciada",
+    "creditDeadline": "Plazo público de canje · {date}",
+    "creditHelp": "AIHOT informa sobre los créditos de reinicio. Consulta la recepción y la fecha de caducidad en tu cuenta.",
+    "creditUnknownZone": "Zona horaria desconocida"
+  },
+  "fr": {
+    "creditTitle": "Crédit de réinitialisation",
+    "creditNone": "Aucune distribution annoncée",
+    "creditEstimate": "Distribution estimée",
+    "creditSchedule": "Distribution annoncée",
+    "creditDeadline": "Date limite publique d’utilisation · {date}",
+    "creditHelp": "AIHOT suit les crédits de réinitialisation. Vérifiez leur réception et leur validité dans votre compte.",
+    "creditUnknownZone": "Fuseau horaire inconnu"
+  },
+  "de": {
+    "creditTitle": "Reset-Guthaben",
+    "creditNone": "Keine Ausgabe angekündigt",
+    "creditEstimate": "Erwartete Ausgabe",
+    "creditSchedule": "Angekündigte Ausgabe",
+    "creditDeadline": "Veröffentlichte Einlösefrist · {date}",
+    "creditHelp": "AIHOT meldet die Ausgabe von Reset-Guthaben. Prüfe Erhalt und Gültigkeit in deinem Konto.",
+    "creditUnknownZone": "Zeitzone unbekannt"
+  }
+};
+for(const [key,strings] of Object.entries(creditStrings)) Object.assign(dictionaries[key],strings);
+
 let setupData=null,setupBusy=false,setupError=null,setupStarted=false;
 let locale='en',languageChoice='auto',hostLocale=null,openaiLocale=window.openai?.locale||null,data=null,signalData=null,signalDemo=false,bucketIndex=0,windowIndex=0,quotaBusy=false,signalBusy=false,initializing=true,quotaFromCache=false,signalFromCache=false,bridge=false,bridgePromise=null,rpcId=0,hostOrigin=null,latestError=null,signalError=null,autoRefreshSeconds=60,lastQuotaAttempt=0,lastSignalAttempt=0,lastEntryRefresh=-Infinity,nextQuotaRunAt=null,lastQuotaSuccessAt=null;
 const pending=new Map(),zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -494,7 +562,7 @@ function signalShape(x){return x?.schemaVersion===1&&x.source==='reset-signal'&&
 function cacheable(kind,value){const quota=kind==='quota',stamp=Date.parse(quota?value?.fetchedAt:value?.checkedAt),age=Date.now()-stamp;return Number.isFinite(age)&&age>=-60000&&age<=CACHE_MAX_AGE&&(quota?quotaShape(value)&&value.source==='codex-app-server'&&!value.error&&value.buckets.some(b=>b.windows.length):signalShape(value)&&!value.error&&['ok','partial'].includes(value.retrieval));}
 function readCache(kind){try{const raw=window.localStorage?.getItem('quota-rings-'+kind+'-v1');if(!raw)return null;const value=raw.length<=CACHE_MAX_BYTES?JSON.parse(raw):null;if(cacheable(kind,value))return value;window.localStorage?.removeItem?.('quota-rings-'+kind+'-v1');}catch{}return null;}
 function saveCache(kind,value){if(!cacheable(kind,value))return;try{const raw=JSON.stringify(value);if(raw.length<=CACHE_MAX_BYTES)window.localStorage?.setItem('quota-rings-'+kind+'-v1',raw);}catch{}}
-function restoreCache(){const quota=readCache('quota'),signal=readCache('signal');if(quota){data=quota;quotaFromCache=true;lastQuotaSuccessAt=Date.parse(quota.fetchedAt);}if(signal){signalData=signal;signalFromCache=true;}}
+function restoreCache(){const quota=readCache('quota'),signal=readCache('signal');if(quota){data=quota;quotaFromCache=true;lastQuotaSuccessAt=Date.parse(quota.fetchedAt);}if(signal && signal.sourceProvider?.id!=='github-tibo-monitor'){signalData=signal;signalFromCache=true;}}
 function text(id,value){const el=$(id);if(el.textContent!==String(value))el.textContent=String(value);}
 function attr(id,name,value){$(id).setAttribute?.(name,value);}
 function t(key,args={}){return (dictionaries[locale][key]||EN[key]||key).replace(/\{(\w+)\}/g,(_,k)=>String(args[k]??''));}
@@ -569,13 +637,26 @@ function safeUrl(value){if(typeof value!=='string'||value.length>2048||/[\u0000-
 function sourceLink(id,value){const href=safeUrl(value);$(id).hidden=!href;if(href)attr(id,'href',href);else $(id).removeAttribute?.('href');}
 function sourceSummary(s){if(signalDemo)return t('demoSummary');const summaries=s?.summary;if(!summaries||typeof summaries!=='object')return t('noSignalSummary');const preferred=typeof summaries[locale]==='string'?summaries[locale]:null,fallback=typeof summaries.en==='string'?summaries.en:null;if(preferred)return preferred.slice(0,4000);if(fallback)return locale==='en'?fallback.slice(0,4000):t('summaryEnglish',{text:fallback.slice(0,4000)});return t('noSignalSummary');}
 function localizedWeekday(pred){const time=explicitTimestamp(pred?.estimatedAt);return time!==null&&validTimeZone(pred?.timeZone)?new Intl.DateTimeFormat(locale,{weekday:'long',timeZone:pred.timeZone}).format(time):'';}
-function renderSource(p,failure,stale){
+function creditSummary(signal) {
+ if (!signal) return t('creditNone');
+ if (!signal.prediction) return t('timeUnconfirmed');
+ return t(signal.prediction.windowSource==='estimate'?'creditEstimate':'creditSchedule');
+}
+function renderSource(p,failure,stale,credit){
  const provider=signalData?.sourceProvider,s=signalData?.signal;
  sourceLink('prediction-source',signalDemo?null:provider?.url);
- text('prediction-source',provider?.id==='github-tibo-monitor'?'Tibo X Monitor':String(provider?.name||t('sourceNote')).slice(0,100));
+ text('prediction-source',String(provider?.name||t('sourceNote')).slice(0,100));
  attr('prediction-source','title',String(provider?.name||t('sourceNote')));
  const assumption=p.inferred?(s.prediction.assumptionKey==='weekdayPacificMidpoint'?t('weekdayPacificMidpoint',{weekday:localizedWeekday(s.prediction)}):s.prediction.assumption):null;
- const reason=!signalData&&(initializing||signalBusy)?t('initialLoading'):signalDemo?t('demoAssumption'):assumption||(!s?t('sourceMissing'):p.kind==='unknown'?t('timeUnconfirmed'):t('rangeExplanation'));
+ const deadline=signalData?.redemption;
+ const showDeadline=credit&&explicitTimestamp(deadline?.redeemBefore)>Date.now();
+ $('credit-deadline').hidden=!showDeadline;
+ text('credit-deadline',showDeadline?[t('creditDeadline',{date:date(deadline.redeemBefore,'minute')}),deadline.scope].filter(Boolean).join(' · '):'');
+ let reason=!signalData&&(initializing||signalBusy)?t('initialLoading'):signalDemo?t('demoAssumption'):assumption||(!s?t('sourceMissing'):p.kind==='unknown'?t('timeUnconfirmed'):t('rangeExplanation'));
+ if(credit) {
+   reason=failure&&!s?t('signalFailed'):p.kind==='expired'?t('windowEnded'):creditSummary(s);
+   if(s?.scope) reason+=' · '+s.scope;
+ }
  text('prediction-reason',($('prediction-source').hidden?'':' · ')+reason);
  text('prediction-update',signalDemo?'':failure==='SOURCE_FUTURE_TIMESTAMP'?' · '+t('signalFutureTime'):signalFromCache?' · '+t(initializing||signalBusy?'cachedRefreshing':'cachedData')+(failure?t('sourceFailed'):''):failure?(s?t('sourceFailed'):' · '+t('signalUnavailable')):stale?t('sourceStale'):signalData?.retrieval==='partial'?' · '+t('signalPartial'):'');
  $('prediction-note').dataset.state=failure||stale?'stale':'fresh';
@@ -587,8 +668,13 @@ function renderSignal(){
  const selectedPrediction=Array.isArray(signalData?.predictions)?signalData.predictions.find(x=>x.sourceId===signalData.selectedSourceId):null;
  const stale=!signalDemo&&signalData&&(selectedSource?.status==='stale'||selectedSource?.status==='error'||selectedPrediction?.sourceStale===true||checked===null||now-checked>(finite(signalData.staleAfterMs)&&signalData.staleAfterMs>0?signalData.staleAfterMs:86400000)||checked-now>60000);
  const failure=signalError||(selectedSource?.status==='error'?(selectedSource.errorCode||'SOURCE_UNAVAILABLE'):null)||(!['NO_RELIABLE_SIGNAL','NOT_CONFIGURED'].includes(signalData?.error?.code)?signalData?.error?.code:null)||(signalData?.retrieval==='error'?'SOURCE_UNAVAILABLE':null);
+ const credit=!signalDemo&&signalData?.sourceProvider?.id==='aihot-codex-resets';
+ text('prediction-title',t(credit?'creditTitle':'predictionLegend'));
+ text('signal-title',t(credit?'creditTitle':'signalTitle'));
+ text('help-signal',t(credit?'creditHelp':'helpSignal'));
  const known=p.kind==='future'||p.kind==='open';
  let state=!signalData?'signalWaiting':signalData.retrieval==='not-configured'?'signalNotConfigured':!s?'noSignal':p.kind==='expired'?'windowEnded':p.inferred?'inferred':p.kind==='open'?'windowOpen':p.kind==='unknown'?'timeUnconfirmed':signalData.status;
+ if(credit&&!s)state='creditNone';
  if(signalDemo)state='hypothetical';else if(failure)state='signalFailed';else if(signalBusy)state='signalLoading';
  const flags=[t(state)];if(s&&!signalDemo&&signalData.status!=='unknown'&&state!==signalData.status)flags.push(t(signalData.status));if(!signalDemo&&stale)flags.push(t('signalStale'));if(signalData?.retrieval==='partial')flags.push(t('signalPartial'));
  text('signal-state',flags.join(' · '));$('signal-panel').dataset.state=failure?'error':p.kind;
@@ -597,21 +683,28 @@ function renderSignal(){
  $('prediction-arc').style.strokeDashoffset=String(CIRC*(1-(p.inferred?p.value||0:p.low||0)/100));$('prediction-range-arc').style.strokeDashoffset=String(CIRC*(1-(p.high||0)/100));
  const sub=p.kind==='expired'?t('windowEnded'):p.kind==='unknown'?t('timeUnconfirmed'):p.inferred?(p.estimate<=now?t('estimatePassed'):countdown(p.estimate-now)):p.kind==='open'?t('untilEnd',{time:countdown(p.end-now)}):p.start===p.end?countdown(p.start-now):t('untilRange',{a:countdown(p.start-now),b:countdown(p.end-now)});
  text('prediction-sub',sub);text('prediction-summary',!signalData&&(initializing||signalBusy)?t('initialLoading'):compactPrediction(p));$('prediction-percent').hidden=!known;text('prediction-percent',known?(p.inferred?percent(p.value):p.start===p.end?percent(p.low):percent(p.low)+'–'+percent(p.high)):'');$('prediction-remaining').hidden=!known;text('prediction-remaining',compactPredictionRemaining(p,now));
- attr('prediction-gauge','aria-label',t('signalTitle')+': '+(known?(p.inferred?t('inferred')+' '+date(p.estimate,'minute')+' · '+percent(p.value):p.start===p.end?percent(p.low):percent(p.low)+' – '+percent(p.high)):sub)+'. '+sub);
- text('signal-summary',!signalData?t('waitingSummary'):!s?t('noSignalSummary'):sourceSummary(s));
- const explanation=failure&&!s?'signalFailureExplanation':!s?'noSignalExplanation':p.kind==='expired'?'pastExplanation':p.kind==='unknown'?'unknownExplanation':p.inferred?'inferredExplanation':'rangeExplanation';
- text('signal-explanation',(s?.attribution&&!signalDemo?t('attribution',{name:String(s.attribution).slice(0,160)})+' ':'')+t(explanation));
+ attr('prediction-gauge','aria-label',t(credit?'creditTitle':'signalTitle')+': '+(known?(p.inferred?t('inferred')+' '+date(p.estimate,'minute')+' · '+percent(p.value):p.start===p.end?percent(p.low):percent(p.low)+' – '+percent(p.high)):sub)+'. '+sub);
+ if(credit) {
+   text('signal-summary',s?creditSummary(s):'');
+   $('signal-summary').hidden=!s;
+   text('signal-explanation',t('creditHelp'));
+ } else {
+   $('signal-summary').hidden=false;
+   text('signal-summary',!signalData?t('waitingSummary'):!s?t('noSignalSummary'):sourceSummary(s));
+   const explanation=failure&&!s?'signalFailureExplanation':!s?'noSignalExplanation':p.kind==='expired'?'pastExplanation':p.kind==='unknown'?'unknownExplanation':p.inferred?'inferredExplanation':'rangeExplanation';
+   text('signal-explanation',(s?.attribution&&!signalDemo?t('attribution',{name:String(s.attribution).slice(0,160)})+' ':'')+t(explanation));
+ }
  text('signal-error',failure?errorMessage(failure,'signalUnavailable'):'');
  text('signal-published',explicitTimestamp(s?.publishedAt)!==null?date(s.publishedAt,s.publishedPrecision):t('unknown'));text('signal-checked',checked!==null?date(checked):t('notChecked'));text('signal-verification',signalDemo?t('hypothetical'):t(signalData?.verification==='primary'?'primaryVerified':signalData?.verification==='secondary-only'?'secondaryOnly':'unverified'));
  const sourceZone=['explicit-source','inferred'].includes(s?.prediction?.timeBasis)&&validTimeZone(s.prediction.timeZone)?s.prediction.timeZone:null;
- text('signal-zone',sourceZone?(s.prediction.timeBasis==='inferred'?t('assumedZone',{zone:sourceZone}):sourceZone):t('unspecified'));
+ text('signal-zone',sourceZone?(s.prediction.timeBasis==='inferred'?t('assumedZone',{zone:sourceZone}):sourceZone):t(credit?'creditUnknownZone':'unspecified'));
  text('signal-window',(p.start!==undefined?(p.start===p.end?date(p.start):date(p.start)+' – '+date(p.end)):t('timeUnconfirmed'))+' · '+t('viewerZone',{zone:zone||t('localZone')}));
  const assumptionKey=['noTimezone','explicitSource','weekdayPacificMidpoint'].includes(s?.prediction?.assumptionKey)?s.prediction.assumptionKey:null;
  const assumption=signalDemo?t('demoAssumption'):assumptionKey?t(assumptionKey,{weekday:localizedWeekday(s?.prediction)}):typeof s?.prediction?.assumption==='string'?s.prediction.assumption.slice(0,2000):'';
  text('signal-assumption-label',t(assumptionKey||signalDemo?'timingAssumptions':'assumptionLabel'));$('assumption-row').hidden=!assumption;text('signal-assumption',assumption);
  sourceLink('original-link',signalDemo?null:s?.originalUrl);sourceLink('evidence-link',signalDemo||safeUrl(s?.evidenceUrl)===safeUrl(s?.originalUrl)?null:s?.evidenceUrl);text('evidence-link',t(signalData?.verification==='primary'?'supportingSource':'evidence'));text('signal-refresh',t(signalBusy?'signalLoading':'signalRefresh'));$('signal-refresh').disabled=signalBusy||data?.source==='demo';
- const tip=t('predictionLegend')+': '+(p.inferred?t('inferred')+' '+date(p.estimate,'minute')+'. ':'')+(known?$('prediction-percent').textContent+' · '+$('prediction-remaining').textContent+'. ':'')+$('signal-window').textContent+'. '+flags.join(' · ')+'. '+t('signalDisclaimer');attr('prediction-row','title',tip);attr('prediction-row','aria-label',tip);
- renderSource(p,failure,stale);
+ const tip=t(credit?'creditTitle':'predictionLegend')+': '+(p.inferred?t('inferred')+' '+date(p.estimate,'minute')+'. ':'')+(known?$('prediction-percent').textContent+' · '+$('prediction-remaining').textContent+'. ':'')+$('signal-window').textContent+'. '+flags.join(' · ')+'. '+t('signalDisclaimer');attr('prediction-row','title',tip);attr('prediction-row','aria-label',tip);
+ renderSource(p,failure,stale,credit);
  renderSourceRecovery(failure);
 }
 

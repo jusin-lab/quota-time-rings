@@ -40,6 +40,6 @@ export async function checkSetup({spawnFn=spawn,codexPath=resolveCodex(),nodeVer
     }
    }
   });
-  send({id:1,method:'initialize',params:{clientInfo:{name:'quota_rings_setup',version:'0.3.5'}}});
+  send({id:1,method:'initialize',params:{clientInfo:{name:'quota_rings_setup',version:'0.4.0'}}});
  });
 }

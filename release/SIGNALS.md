@@ -1,15 +1,13 @@
-# Independent reset-source provider
+# AIHOT reset-credit forecasts
 
-Version 0.3.0 reads the current public index and recent daily records from https://github.com/PengZoneLab/thsottiaux-Tibo-x-monitor. This is an independent archive, not an OpenAI announcement service. The plugin returns short original factual summaries and source links, not raw posts or logs. Its code is not installed or executed.
+Version 0.4.0 reads the [AIHOT Codex calendar](https://aihot.news/codex-reset) through the [public JSON API](https://aihot.news/api/v1/codex-resets). The full calendar includes older credits whose published redemption deadline may still be ahead. A successful snapshot replaces previous events, including withdrawals and corrections. Only the parsed display fields and ETag are retained in memory.
 
-The supported parser recognizes reset-related English weekday hints in Tibo's own archived words, not quoted third-party conversations. A weekday estimate is anchored to the original publication date. The monitor's Pacific-time display convention is explicitly assumed as America/Los_Angeles; Tibo's own timezone remains unconfirmed. The estimate is the mentioned day's local noon, and the interval covers the full day. IANA timezone conversion handles DST. Ambiguous, conditional, negative, past-event or unsupported explicit-hour expressions do not produce a new estimate.
+The third ring selects the nearest open or upcoming reset_credit delivery window. Automatic resets, unclear forms, settled rounds and elapsed windows are excluded. The estimate field takes priority over the announced schedule. Both endpoints must have explicit offsets. A partial time leaves the countdown empty. Times are displayed in the viewer's zone, and both arcs are scaled to seven days. The independent natural reset uses the account service's actual window.
 
-The third ring uses (estimatedAt - now) / seven days. Its pale arc represents the interval's upper bound. It is not a probability or a natural quota reset. The natural reset ring continues to use the account service's actual window duration and reset time. Passed prediction windows remain expired without asserting that quota replenished.
+The nearest future presentation.redeemBefore is a public redemption cutoff. The account determines eligibility, receipt, use and individual expiry.
 
-The reader supports independent provider IDs, sources[] health/last-check records and predictions[] source attribution. Currently one provider is configured. Adding a provider requires its own authorized destination, parser, privacy and licensing review; arbitrary source URLs are not accepted. Failures do not erase the last good in-process result or masquerade as no news. Partial reads and stale upstream scans are visible.
+Anonymous HTTPS GETs use a fixed URL, conditional requests, a 12-second timeout, a 1 MiB decoded body cap and no redirects. The provider accepts no credentials or quota data. Successful reads are cached for 15 minutes. Failed reads retain stale data with a minimum one-minute retry delay and honor Retry-After on HTTP 429. Hidden panels, demo mode and disabled automatic refresh pause polling.
 
-Quota and signal requests are separate. Signals use anonymous GET, fixed-host URL validation, no credentials, no redirects, a 1 MiB response cap and bounded timeout. Cache: 15 minutes on success; one-minute failure backoff. Visible panels refresh every 15 minutes; off, hidden and demo states pause automatic refresh. Opening a panel reads the source independently of the quota result.
+[AIHOT terms](https://aihot.news/terms) govern upstream data. Personal noncommercial and internal use are covered by the published terms. External commercial use requires prior written authorization. The project distributes its own code and synthetic fixtures under the repository license.
 
-External source data is not covered by this project's MIT license. We distribute our parser with synthetic tests; no archive records, screenshots, full posts or monitor source code are bundled. Source links do not imply endorsement. Verify upstream terms before distributing a republished feed. No AIHOT service dependency is used.
-
-The earlier signals.local.json snapshot adapter remains only as a legacy unit-tested helper and is not called by the runtime. Local personal snapshots are excluded from all distribution archives.
+The legacy signals.local.json helper is used only by tests. Distribution packages exclude local readings.
