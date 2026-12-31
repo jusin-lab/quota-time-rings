@@ -1,8 +1,8 @@
 # Quota Time Rings · 额度时间环
 
-A local, read-only Codex quota panel with three rings: remaining quota, time until the natural reset, and a separate community reset estimate. Supports seven interface languages, loading indicators, and cached readings while refreshing.
+A local, read-only Codex quota panel with three rings: remaining quota, time until the natural reset, and AIHOT reset-credit delivery estimates. Supports seven interface languages, loading indicators, and cached readings while refreshing.
 
-本地只读额度插件：展示 Codex 额度剩余、自然重置倒计时，以及独立的网友重置预测。没有缓存时显示加载状态，有缓存时先展示并后台刷新。
+本地只读额度插件：展示 Codex 额度剩余、自然重置倒计时，以及 AIHOT 重置卡发放预测。没有缓存时显示加载状态，有缓存时先展示并后台刷新。
 
 **[中文安装与使用指南](GETTING_STARTED.zh-CN.md)** · [Privacy / 隐私说明](PRIVACY.md)
 
@@ -65,9 +65,9 @@ Then restart the desktop host and open a new chat/panel. A panel already open ma
 
 1. Quota: `max(0, 100 - usedPercent)` from the official local endpoint.
 2. Natural reset: time remaining relative to the service-reported quota window. A completed countdown does not confirm replenishment; refresh to confirm.
-3. Community estimate: independent public evidence, separate from official account data. Weekday-only hints assume the monitor's Pacific-time convention and use noon with the entire day as the range. This is an estimate, not an announced reset or a probability.
+3. Reset credits: [AIHOT](https://aihot.news/codex-reset) provides estimated delivery windows or announced times for manually redeemable credits. The third ring shows the nearest active window relative to seven days. It stays empty when the timing is unknown.
 
-The community source is https://github.com/PengZoneLab/thsottiaux-Tibo-x-monitor. Anonymous reads send no quota or account information to it. Source links and timing assumptions remain visible. The repository contains our parser and synthetic tests, not copies of archived posts or the monitor's source code. External source content is not covered by this project's license.
+The panel lists the nearest published redemption deadline separately when available. Check your account for individual eligibility, receipt and expiry. AIHOT receives anonymous HTTPS requests with no quota or account details. Its data is subject to the [AIHOT terms](https://aihot.news/terms). External commercial uses require prior written authorization from AIHOT.
 
 ## Loading, cache and errors
 
@@ -107,3 +107,7 @@ Clarifies future-dated source errors while retaining the timestamp checks. Remov
 ## 0.3.5
 
 Adds seven-language in-panel help, read-only startup environment/sign-in checks and contextual recovery actions. Setup responses contain only status enums; account profile fields are discarded.
+
+## 0.4.0
+
+The third ring now reads the AIHOT Codex calendar. It distinguishes reset-credit forecasts from automatic resets and independently displays published redemption deadlines.

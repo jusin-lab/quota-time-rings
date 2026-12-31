@@ -1,7 +1,7 @@
 {
   "name": "quota-rings",
-  "version": "0.3.5",
-  "description": "Read-only quota time rings with official natural resets and independent community reset estimates.",
+  "version": "0.4.0",
+  "description": "Read-only Codex quota rings with natural reset times and AIHOT reset-credit forecasts.",
   "author": {
     "name": "Quota Time Rings contributors"
   },
@@ -9,8 +9,8 @@
   "requires_local_executor": true,
   "interface": {
     "displayName": "Quota Time Rings",
-    "shortDescription": "Quota, natural reset, and separate extra-reset signals",
-    "longDescription": "Open three nested rings for quota remaining, natural-window time, and a clearly labeled community reset estimate. Official account data stays separate from anonymous public GitHub signals. Includes source links, disclosed timezone assumptions, seven languages and visible-only refresh.",
+    "shortDescription": "Quota, natural reset, and AIHOT reset-credit forecasts",
+    "longDescription": "View remaining quota, natural reset time and estimated reset-credit delivery in three rings. AIHOT supplies public forecasts and redemption deadlines. Account readings stay local. Includes source links, seven languages and visible-only refresh.",
     "category": "Productivity",
     "capabilities": [
       "Read"

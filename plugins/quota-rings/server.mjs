@@ -36804,217 +36804,237 @@ function readCodexLimits({ spawnFn = spawn, codexPath = resolveCodex(), timeoutM
 }
 
 // src/reset-provider.mjs
-var TIBO_MONITOR = Object.freeze({
-  id: "github-tibo-monitor",
-  name: "thsottiaux-Tibo-x-monitor",
-  url: "https://github.com/PengZoneLab/thsottiaux-Tibo-x-monitor",
-  kind: "independent-public-archive"
+var AIHOT = Object.freeze({
+  id: "aihot-codex-resets",
+  name: "AIHOT",
+  url: "https://aihot.news/codex-reset",
+  kind: "public-calendar"
 });
-var RAW = "https://raw.githubusercontent.com/PengZoneLab/thsottiaux-Tibo-x-monitor/master/";
-var WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-var ZONE = "America/Los_Angeles";
+var API = "https://aihot.news/api/v1/codex-resets";
 var SIGNAL_TTL_MS = 15 * 6e4;
 var BACKOFF_MS = 6e4;
 var UPSTREAM_STALE_MS = 6 * 36e5;
 var MAX_BYTES = 1024 * 1024;
 var iso = (n) => new Date(n).toISOString();
-var validMs = (x) => typeof x === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(x) && Number.isFinite(Date.parse(x));
-function dateParts(ms, timeZone) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(ms).map((x) => [x.type, x.value]));
-  return { year: +p.year, month: +p.month, day: +p.day, hour: +p.hour, minute: +p.minute, second: +p.second };
+var timestamp = external_exports.iso.datetime({ offset: true });
+var validTime = (value) => timestamp.safeParse(value).success && Number.isFinite(Date.parse(value));
+function sourceError(code) {
+  return Object.assign(new Error(code), { code });
 }
-function inZone(y, m, d, h, zone) {
-  const target = Date.UTC(y, m - 1, d, h);
-  let guess = target;
-  for (let i = 0; i < 4; i++) {
-    const p = dateParts(guess, zone);
-    const actual = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
-    const delta = target - actual;
-    guess += delta;
-    if (!delta) return guess;
+function cardWindow(event) {
+  const range = event.estimate ?? event.schedule;
+  if (range == null) return null;
+  if (typeof range !== "object" || !("from" in range) || !("through" in range)) {
+    throw sourceError("SOURCE_FORMAT");
   }
-  return guess;
-}
-function inferWeekdayPrediction(text2, publishedAt) {
-  if (typeof text2 !== "string" || !validMs(publishedAt) || !/\breset(?:s|ting)?\b/i.test(text2)) return null;
-  if (/\b(?:cancel(?:led|ed)?|won't|will not|not happening|no reset|already reset|was reset|did reset|reset happened|reset yesterday|last\s+(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)|if\b|hypothetical)\b/i.test(text2)) return null;
-  if (/\b(?:\d{1,2}:\d{2}|\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)|UTC|GMT|PST|PDT|EST|EDT)\b/i.test(text2)) return null;
-  const matches = [...text2.matchAll(/\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b/gi)].map((m2) => WEEKDAYS.find((x) => x.toLowerCase() === m2[1].toLowerCase()));
-  const names = [...new Set(matches)];
-  if (names.length !== 1) return null;
-  const weekday = names[0];
-  const p = dateParts(Date.parse(publishedAt), ZONE);
-  let delta = (WEEKDAYS.indexOf(weekday) - new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay() + 7) % 7;
-  if (new RegExp(`\\bnext\\s+${weekday}\\b`, "i").test(text2) && delta === 0) delta = 7;
-  const target = new Date(Date.UTC(p.year, p.month - 1, p.day + delta));
-  const y = target.getUTCFullYear(), m = target.getUTCMonth() + 1, d = target.getUTCDate();
-  const following = new Date(Date.UTC(y, m - 1, d + 1));
-  const earliest = inZone(y, m, d, 0, ZONE), latest = inZone(following.getUTCFullYear(), following.getUTCMonth() + 1, following.getUTCDate(), 0, ZONE);
-  const estimate = inZone(y, m, d, 12, ZONE);
+  const { from, through } = range;
+  if (from == null || through == null) return null;
+  if (!validTime(from) || !validTime(through) || Date.parse(from) > Date.parse(through)) {
+    throw sourceError("SOURCE_FORMAT");
+  }
   return {
-    timeBasis: "inferred",
-    estimatedAt: iso(estimate),
-    earliestAt: iso(earliest),
-    latestAt: iso(latest),
-    timeZone: ZONE,
-    timeZoneBasis: "assumed-from-monitor-display",
-    assumptionKey: "weekdayPacificMidpoint",
-    weekday,
-    assumption: "Interpret the mentioned weekday using the monitor\u2019s Pacific-time convention; noon is an estimate and the whole day is the range. Tibo\u2019s own timezone is unconfirmed."
+    earliestAt: iso(Date.parse(from)),
+    latestAt: iso(Date.parse(through)),
+    timeZone: "Asia/Shanghai",
+    timeBasis: "explicit-source",
+    windowSource: event.estimate ? "estimate" : "schedule"
   };
 }
-function parseBeijing(date5, hour, minute) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date5) || +hour > 23 || +minute > 59) return null;
-  const s = `${date5}T${hour.padStart(2, "0")}:${minute}:00+08:00`;
-  const n = Date.parse(s);
-  return Number.isFinite(n) && iso(n + 8 * 36e5).startsWith(date5) ? iso(n) : null;
+function originalPost(event) {
+  if (!Array.isArray(event.posts)) return null;
+  const url2 = event.posts.find((post) => post?.action === "announce")?.url ?? event.posts[0]?.url;
+  return typeof url2 === "string" && /^https:\/\/x\.com\/\w{1,30}\/status\/\d{1,24}$/.test(url2) ? url2 : null;
 }
-function parseLatest(text2, now = Date.now()) {
-  if (typeof text2 !== "string" || !/^# Latest Scan/m.test(text2)) throw Object.assign(new Error("Unrecognized archive index"), { code: "SOURCE_FORMAT" });
-  const stamp = text2.match(/\*\*Scan time\*\*:\s*(\d{4}-\d{2}-\d{2})\s+(\d{1,2}):(\d{2})\s+Beijing/i);
-  const upstreamCheckedAt = stamp ? parseBeijing(stamp[1], stamp[2], stamp[3]) : null;
-  if (!upstreamCheckedAt) throw Object.assign(new Error("Invalid archive timestamp"), { code: "SOURCE_FORMAT" });
-  if (Date.parse(upstreamCheckedAt) > now + 5 * 6e4) throw Object.assign(new Error("Archive scan time is ahead of the local clock"), { code: "SOURCE_FUTURE_TIMESTAMP" });
-  const days = [...new Set([...text2.matchAll(/\]\((logs\/\d{4}-\d{2}-\d{2}\.md)\)/g)].map((m) => m[1]))].filter((p) => {
-    const n = Date.parse(p.slice(5, 15) + "T00:00:00+08:00");
-    return Number.isFinite(n) && n <= now + 24 * 36e5 && now - n <= 8 * 864e5;
-  }).sort().reverse().slice(0, 4);
-  if (!days.length) throw Object.assign(new Error("No recent archive log links"), { code: "SOURCE_FORMAT" });
-  return { upstreamCheckedAt, days };
-}
-function parseDailyLog(text2, path) {
-  const day = /^logs\/(\d{4}-\d{2}-\d{2})\.md$/.exec(path)?.[1];
-  if (!day || !text2.includes(`# Scan Log \u2014 ${day}`) || !/## Today's (?:original posts|replies)/.test(text2)) throw Object.assign(new Error("Unrecognized daily archive"), { code: "SOURCE_FORMAT" });
-  const body = text2.slice(text2.indexOf("## Today's"));
-  const signals = [];
-  for (const block of body.split(/^### /m).slice(1)) {
-    const time3 = block.match(/^- \*\*Time\*\*:\s*(\d{1,2}):(\d{2})\s+Beijing/m);
-    const words = block.match(/^- \*\*(?:His words|Content)\*\*:\s*(.+)$/m)?.[1]?.trim();
-    const originalUrl = block.match(/^- \*\*Link\*\*:\s*(https:\/\/x\.com\/thsottiaux\/status\/\d+)\s*$/m)?.[1];
-    if (!time3 || !words || words.length > 4e3 || !originalUrl || !/\breset(?:s|ting)?\b/i.test(words)) continue;
-    const publishedAt = parseBeijing(day, time3[1], time3[2]);
-    if (!publishedAt) continue;
-    const prediction = inferWeekdayPrediction(words, publishedAt);
-    signals.push({ id: originalUrl.split("/").pop(), sourceId: TIBO_MONITOR.id, status: "hint", verification: "secondary-only", signal: {
-      publishedAt,
-      publishedPrecision: "minute",
-      originalUrl,
-      evidenceUrl: `${TIBO_MONITOR.url}/blob/master/${path}`,
-      attribution: "Tibo (@thsottiaux), via an independent public GitHub archive",
-      summary: {
-        en: prediction ? "A post mentions a weekday and a possible reset. The time is an estimate, not an official schedule." : "A reset-related post has no supported future weekday estimate.",
-        "zh-CN": prediction ? "\u53D1\u8A00\u63D0\u5230\u661F\u671F\u4E0E\u53EF\u80FD\u7684\u989D\u5916\u91CD\u7F6E\uFF1B\u65F6\u95F4\u4E3A\u63A8\u65AD\uFF0C\u4E0D\u662F\u5B98\u65B9\u6392\u671F\u3002" : "\u6709\u91CD\u7F6E\u76F8\u5173\u53D1\u8A00\uFF0C\u5C1A\u65E0\u53EF\u8BA1\u7B97\u7684\u672A\u6765\u65F6\u95F4\u3002"
-      },
-      prediction
-    } });
+function parseAihot(data, now = Date.now()) {
+  if (data?.schemaVersion !== 1 || data.timezone !== "Asia/Shanghai" || !Array.isArray(data.events) || data.count !== data.events.length || !validTime(data.checkedAt)) {
+    throw sourceError("SOURCE_FORMAT");
   }
-  return signals;
+  const clockLimit = now + 5 * 6e4;
+  if (Date.parse(data.checkedAt) > clockLimit) throw sourceError("SOURCE_FUTURE_TIMESTAMP");
+  const predictions = [];
+  const deadlines = [];
+  for (const event of data.events) {
+    if (!event || !["direct_reset", "reset_credit"].includes(event.type)) throw sourceError("SOURCE_FORMAT");
+    const display = event.presentation;
+    if (event.type !== "reset_credit" || display?.formUnclear || display?.formUnclear == null && display?.kindExplicit === false) continue;
+    if (!["announced", "confirmed"].includes(event.status)) throw sourceError("SOURCE_FORMAT");
+    if (event.createdAt != null && !validTime(event.createdAt)) throw sourceError("SOURCE_FORMAT");
+    if (Date.parse(event.createdAt) > clockLimit) throw sourceError("SOURCE_FUTURE_TIMESTAMP");
+    const scope = display?.scopeKnown && typeof display.scopeLabel === "string" ? display.scopeLabel.replace(/[\u0000-\u001f]/g, " ").slice(0, 120) : null;
+    if (validTime(display?.redeemBefore) && !display.redeemExpired && Date.parse(display.redeemBefore) > now) {
+      deadlines.push({ redeemBefore: iso(Date.parse(display.redeemBefore)), scope });
+    }
+    if (event.status !== "announced" || event.confirmedAt || event.occurredOn || display?.redeemExpired || display?.expired || display?.receipt || ["confirmed", "expired_unconfirmed", "likely_completed"].includes(display?.status) || display?.phase && !["announced", "in_progress"].includes(display.phase)) continue;
+    const prediction = cardWindow(event);
+    if (prediction && Date.parse(prediction.latestAt) <= now) continue;
+    if (!prediction) {
+      const end = event.estimate?.through ?? event.schedule?.through;
+      if (end && Date.parse(end) <= now) continue;
+    }
+    if (typeof event.id !== "string" || !/^[\w.-]{1,160}$/.test(event.id)) throw sourceError("SOURCE_FORMAT");
+    predictions.push({
+      id: event.id,
+      sourceId: AIHOT.id,
+      status: prediction?.windowSource === "estimate" ? "hint" : "announced",
+      verification: "secondary-only",
+      signal: {
+        publishedAt: event.createdAt ?? null,
+        originalUrl: originalPost(event),
+        evidenceUrl: AIHOT.url,
+        attribution: AIHOT.name,
+        scope,
+        prediction
+      }
+    });
+  }
+  deadlines.sort((a, b) => Date.parse(a.redeemBefore) - Date.parse(b.redeemBefore));
+  return {
+    provider: AIHOT,
+    upstreamCheckedAt: data.checkedAt,
+    predictions,
+    deadlines,
+    partial: data.monitor != null && data.monitor.status !== "healthy"
+  };
 }
-async function fetchArchiveText(path, { fetchImpl = fetch, signal } = {}) {
-  if (!(path === "latest.md" || /^logs\/\d{4}-\d{2}-\d{2}\.md$/.test(path))) throw Object.assign(new Error("Invalid archive path"), { code: "INVALID_SOURCE_PATH" });
-  const local = AbortSignal.timeout(8e3);
-  const combined = signal ? AbortSignal.any([signal, local]) : local;
-  const response = await fetchImpl(RAW + path, { method: "GET", redirect: "error", credentials: "omit", referrerPolicy: "no-referrer", headers: { Accept: "text/plain" }, signal: combined });
-  if (!response.ok) throw Object.assign(new Error("Source request failed"), { code: "SOURCE_HTTP", status: response.status });
-  const length = +(response.headers?.get("content-length") || 0);
-  if (length > MAX_BYTES) {
+async function readBody(response) {
+  if (Number(response.headers.get("content-length")) > MAX_BYTES) {
     await response.body?.cancel();
-    throw Object.assign(new Error("Source too large"), { code: "SOURCE_SIZE" });
+    throw sourceError("SOURCE_SIZE");
   }
-  const reader = response.body?.getReader();
-  if (!reader) throw Object.assign(new Error("Missing source body"), { code: "SOURCE_FORMAT" });
+  if (!response.body) throw sourceError("SOURCE_FORMAT");
   const chunks = [];
   let total = 0;
+  for await (const chunk of response.body) {
+    total += chunk.byteLength;
+    if (total > MAX_BYTES) throw sourceError("SOURCE_SIZE");
+    chunks.push(chunk);
+  }
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_BYTES) {
-        await reader.cancel();
-        throw Object.assign(new Error("Source too large"), { code: "SOURCE_SIZE" });
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
+  } catch {
+    throw sourceError("SOURCE_FORMAT");
+  }
+}
+function createAihotProvider({ fetchImpl = fetch, now = Date.now } = {}) {
+  let etag;
+  let lastResult;
+  async function read() {
+    const headers = { Accept: "application/json", "User-Agent": "aihot-api/2.0.0" };
+    if (etag) headers["If-None-Match"] = etag;
+    const response = await fetchImpl(API, {
+      method: "GET",
+      headers,
+      redirect: "error",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(12e3)
+    });
+    if (response.status === 304 && etag && lastResult) return lastResult;
+    if (!response.ok) {
+      await response.body?.cancel();
+      const error62 = sourceError("SOURCE_HTTP");
+      const retry = response.headers.get("retry-after");
+      if (response.status === 429 && retry) {
+        error62.retryAt = /^\d+$/.test(retry) ? now() + Number(retry) * 1e3 : Date.parse(retry);
       }
-      chunks.push(value);
+      throw error62;
     }
-  } finally {
-    reader.releaseLock();
+    lastResult = parseAihot(await readBody(response), now());
+    etag = response.headers.get("etag");
+    return lastResult;
   }
-  const data = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    data.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder("utf-8", { fatal: true }).decode(data);
+  return { ...AIHOT, read };
 }
-async function readGithubMonitor({ fetchText = fetchArchiveText, now = Date.now } = {}) {
-  const started = now();
-  const signal = AbortSignal.timeout(18e3);
-  const latest = parseLatest(await fetchText("latest.md", { signal }), started);
-  const results = await Promise.allSettled(latest.days.map(async (path) => parseDailyLog(await fetchText(path, { signal }), path)));
-  const success2 = results.filter((x) => x.status === "fulfilled");
-  if (!success2.length) throw Object.assign(new Error("No readable archive logs"), { code: "SOURCE_LOGS_UNAVAILABLE" });
-  const unique = /* @__PURE__ */ new Map();
-  for (const result of success2) for (const item of result.value) if (Date.parse(item.signal.publishedAt) <= started + 5 * 6e4) unique.set(item.id, item);
-  const predictions = [...unique.values()].sort((a, b) => Date.parse(b.signal.publishedAt) - Date.parse(a.signal.publishedAt));
-  return { provider: TIBO_MONITOR, upstreamCheckedAt: latest.upstreamCheckedAt, predictions, partial: success2.length !== results.length };
+function compareWindows(a, b) {
+  const startA = Date.parse(a.signal.prediction?.earliestAt) || Infinity;
+  const startB = Date.parse(b.signal.prediction?.earliestAt) || Infinity;
+  return startA - startB || Date.parse(b.signal.publishedAt) - Date.parse(a.signal.publishedAt);
 }
-function createResetSignalReader({ providers = [{ ...TIBO_MONITOR, read: readGithubMonitor }], now = Date.now, ttlMs = SIGNAL_TTL_MS, backoffMs = BACKOFF_MS } = {}) {
+function createResetSignalReader({
+  now = Date.now,
+  providers = [createAihotProvider({ now })],
+  ttlMs = SIGNAL_TTL_MS,
+  backoffMs = BACKOFF_MS
+} = {}) {
   const cache = /* @__PURE__ */ new Map();
   let inflight = null;
-  const render = () => {
+  function render() {
     const at = now();
     const sources = [];
     const predictions = [];
-    for (const p of providers) {
-      const s = cache.get(p.id) || {};
-      const old = s.data?.upstreamCheckedAt && at - Date.parse(s.data.upstreamCheckedAt) > UPSTREAM_STALE_MS;
-      const stale = !!s.error || !!old || !!s.data?.partial || (s.checkedAt ? at - Date.parse(s.checkedAt) > ttlMs : true);
-      sources.push({ id: p.id, name: p.name, url: p.url, status: s.error ? "error" : stale ? "stale" : "ok", checkedAt: s.checkedAt || null, lastAttemptAt: s.lastAttemptAt || null, upstreamCheckedAt: s.data?.upstreamCheckedAt || null, ...s.error ? { errorCode: s.error } : {}, ...s.data?.partial ? { partial: true } : {} });
-      for (const item of s.data?.predictions || []) predictions.push({ ...item, sourceId: p.id, sourceStale: stale, expired: !!item.signal?.prediction?.latestAt && Date.parse(item.signal.prediction.latestAt) <= at });
+    for (const provider2 of providers) {
+      const state2 = cache.get(provider2.id) || {};
+      const data = state2.data;
+      const old = data && at - Date.parse(data.upstreamCheckedAt) > UPSTREAM_STALE_MS;
+      const stale = !!state2.error || !!old || !!data?.partial || !state2.checkedAt || at - Date.parse(state2.checkedAt) > ttlMs;
+      sources.push({
+        id: provider2.id,
+        name: provider2.name,
+        url: provider2.url,
+        status: state2.error ? "error" : stale ? "stale" : "ok",
+        checkedAt: state2.checkedAt ?? null,
+        lastAttemptAt: state2.lastAttemptAt ?? null,
+        upstreamCheckedAt: data?.upstreamCheckedAt ?? null,
+        ...state2.error && { errorCode: state2.error },
+        ...data?.partial && { partial: true }
+      });
+      for (const item of data?.predictions ?? []) {
+        const expired = Date.parse(item.signal.prediction?.latestAt) <= at;
+        predictions.push({ ...item, sourceId: provider2.id, sourceStale: stale, expired });
+      }
     }
-    predictions.sort((a, b) => Date.parse(b.signal.publishedAt) - Date.parse(a.signal.publishedAt));
-    const chosen = predictions[0] || null;
-    const provider = providers.find((x) => x.id === chosen?.sourceId) || providers[0];
+    predictions.sort(compareWindows);
+    const chosen = predictions.find((item) => !item.expired) ?? null;
+    const provider = providers.find((item) => item.id === chosen?.sourceId) ?? providers[0];
     const state = cache.get(provider?.id) || {};
     const failed = sources.filter((s) => s.status === "error").length;
+    const partial2 = failed > 0 || sources.some((s) => s.partial);
     return {
       schemaVersion: 1,
       source: "reset-signal",
-      checkedAt: state.checkedAt || null,
-      lastAttemptAt: state.lastAttemptAt || null,
       readAt: iso(at),
-      status: chosen?.status || "unknown",
-      verification: chosen?.verification || "unavailable",
-      retrieval: failed === sources.length ? "error" : failed || sources.some((x) => x.partial) ? "partial" : "ok",
       staleAfterMs: ttlMs,
-      signal: chosen?.signal || null,
-      selectedSourceId: provider?.id || null,
-      sourceProvider: provider ? { id: provider.id, name: provider.name, url: provider.url, kind: provider.kind, upstreamCheckedAt: state.data?.upstreamCheckedAt || null } : null,
+      checkedAt: state.checkedAt ?? null,
+      lastAttemptAt: state.lastAttemptAt ?? null,
+      status: chosen?.status ?? "unknown",
+      verification: chosen?.verification ?? "unavailable",
+      retrieval: failed === sources.length ? "error" : partial2 ? "partial" : "ok",
+      signal: chosen?.signal ?? null,
+      selectedSourceId: provider?.id ?? null,
+      sourceProvider: provider ? {
+        id: provider.id,
+        name: provider.name,
+        url: provider.url,
+        kind: provider.kind,
+        upstreamCheckedAt: state.data?.upstreamCheckedAt ?? null
+      } : null,
+      redemption: state.data?.deadlines?.find((item) => Date.parse(item.redeemBefore) > at) ?? null,
       sources,
       predictions
     };
-  };
+  }
+  async function refresh(provider) {
+    const previous = cache.get(provider.id);
+    const lastAttemptAt = iso(now());
+    try {
+      const data = await provider.read();
+      cache.set(provider.id, { data, checkedAt: iso(now()), lastAttemptAt });
+    } catch (error62) {
+      const code = /^SOURCE_[A-Z_]+$/.test(error62?.code || "") ? error62.code : "SOURCE_UNAVAILABLE";
+      const retryAt = Math.max(now() + backoffMs, Number.isFinite(error62?.retryAt) ? error62.retryAt : 0);
+      cache.set(provider.id, { ...previous, lastAttemptAt, error: code, retryAt });
+    }
+  }
   return async ({ forceRefresh = false } = {}) => {
     if (inflight) return inflight;
-    const due = providers.filter((p) => {
-      const s = cache.get(p.id);
-      return !s || !s.error && forceRefresh || now() - Date.parse(s.lastAttemptAt) >= (s.error ? backoffMs : ttlMs);
+    const due = providers.filter((provider) => {
+      const state = cache.get(provider.id);
+      if (!state) return true;
+      if (state.error) return now() >= state.retryAt;
+      return forceRefresh || now() - Date.parse(state.checkedAt) >= ttlMs;
     });
     if (!due.length) return render();
-    inflight = (async () => {
-      await Promise.all(due.map(async (p) => {
-        const previous = cache.get(p.id) || {};
-        const lastAttemptAt = iso(now());
-        try {
-          const data = await p.read();
-          cache.set(p.id, { data, checkedAt: iso(now()), lastAttemptAt });
-        } catch (e) {
-          cache.set(p.id, { ...previous, lastAttemptAt, error: /^SOURCE_[A-Z_]+$/.test(e?.code || "") ? e.code : "SOURCE_UNAVAILABLE" });
-        }
-      }));
-      return render();
-    })();
+    inflight = Promise.all(due.map(refresh)).then(render);
     try {
       return await inflight;
     } finally {
@@ -37114,7 +37134,7 @@ async function checkSetup({ spawnFn = spawn2, codexPath = resolveCodex(), nodeVe
         }
       }
     });
-    send({ id: 1, method: "initialize", params: { clientInfo: { name: "quota_rings_setup", version: "0.3.5" } } });
+    send({ id: 1, method: "initialize", params: { clientInfo: { name: "quota_rings_setup", version: "0.4.0" } } });
   });
 }
 
@@ -37130,7 +37150,7 @@ for (const resourceUri of [URI, LEGACY_URI]) G(server, resourceUri === URI ? "qu
   uri: resourceUri,
   mimeType: L,
   text: html,
-  _meta: { "openai/ui": { preferredDisplayMode: "fullscreen", availableDisplayModes: ["inline", "fullscreen"] }, ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } }, "openai/widgetDescription": "Three nested rings show remaining Codex quota, natural-window time, and a separately sourced community reset prediction. Unknown prediction remains unknown." }
+  _meta: { "openai/ui": { preferredDisplayMode: "fullscreen", availableDisplayModes: ["inline", "fullscreen"] }, ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } }, "openai/widgetDescription": "Three nested rings show remaining Codex quota, natural-window time, and an AIHOT reset-credit forecast. Unknown prediction remains unknown." }
 }] }));
 var meta3 = { ui: { resourceUri: URI }, "openai/outputTemplate": URI, "openai/widgetAccessible": true };
 var sidebarMeta = { ...meta3, "openai/ui": { entrypoints: [{ type: "global" }] } };
@@ -37141,8 +37161,24 @@ var readResetSignal = createResetSignalReader();
 j(server, "check_setup", { title: "Check setup", description: "Read-only local startup check for Node.js 20+, Codex App Server and ChatGPT sign-in mode via account/read with refreshToken false. Returns only status enums, never account details or credentials. Does not sign in, switch accounts or change settings. A recognized sign-in does not prove quota availability.", inputSchema: {}, annotations, _meta: { ...meta3, ui: { ...meta3.ui, visibility: ["app"] } } }, async () => ({ structuredContent: await checkSetup(), content: [{ type: "text", text: "Local setup check completed. See the localized status and next steps in the panel." }] }));
 j(server, "read_quota", { title: "\u989D\u5EA6\u65F6\u95F4\u73AF", description: "Read quota windows through the official local Codex App Server account/rateLimits/read endpoint and show remaining quota and reset-window time in nested rings. Read-only. No credentials, history, browser cookies, API keys, or raw account identifiers are read by this quota reader. Not a general ChatGPT model quota API.", inputSchema: { forceRefresh: external_exports.boolean().optional() }, annotations, _meta: sidebarMeta }, async (args) => reply(await readQuota(args)));
 j(server, "demo_quota", { title: "\u6F14\u793A\u989D\u5EA6\u65F6\u95F4\u73AF", description: "Show explicitly simulated data for UI evaluation: 80% quota and 30% time remaining in an example window. Does not read any account. Use only when the user requests demo or simulated data.", inputSchema: {}, annotations, _meta: meta3 }, async () => reply(demoSnapshot()));
-j(server, "read_reset_signal", { title: "Extra reset prediction", description: "Read current public Tibo reset signals from the independent GitHub archive and return a clearly labeled, reproducible weekday estimate. Assumed Pacific timezone is disclosed, never asserted as the author\u2019s location. Separate from official account quota resets. Anonymous public GET only; no account data sent, no credentials, no probabilities. Cached 15 minutes; retains old data with error status if refresh fails.", inputSchema: { forceRefresh: external_exports.boolean().optional() }, annotations: { ...annotations, openWorldHint: true }, _meta: meta3 }, async (args) => {
+j(server, "read_reset_signal", {
+  title: "AIHOT reset-credit forecast",
+  description: "Read public Codex reset-credit announcements, estimated delivery windows and published redemption deadlines from AIHOT. An anonymous GET sends no account data. Cached 15 minutes. Failed refreshes retain stale results. Personal eligibility, usage and expiration are unknown.",
+  inputSchema: { forceRefresh: external_exports.boolean().optional() },
+  annotations: { ...annotations, openWorldHint: true },
+  _meta: meta3
+}, async (args) => {
   const snapshot = await readResetSignal(args);
-  return { structuredContent: snapshot, content: [{ type: "text", text: snapshot.retrieval === "error" ? "The public source could not be refreshed. Any retained forecast is marked stale." : snapshot.signal ? "Read public community reset evidence. Any countdown is a stated estimate, separate from the official natural account reset. Source and assumptions are shown in the panel." : "The public source contains no supported reset estimate. No countdown was invented." }] };
+  const window = snapshot.signal?.prediction;
+  let message = "AIHOT \u6682\u65E0\u4E0B\u4E00\u8F6E\u91CD\u7F6E\u5361\u53D1\u653E\u9884\u544A\u3002";
+  if (snapshot.retrieval === "error") {
+    message = "AIHOT \u5237\u65B0\u5931\u8D25\uFF0C\u5982\u6709\u7F13\u5B58\u8BF7\u7559\u610F\u4E0A\u6B21\u68C0\u67E5\u65F6\u95F4\u3002";
+  } else if (window) {
+    message = "AIHOT \u63D0\u4F9B\u4E86\u91CD\u7F6E\u5361\u9884\u8BA1\u53D1\u653E\u65F6\u6BB5\uFF0C\u5B9E\u9645\u5230\u8D26\u4EE5\u8D26\u6237\u4E3A\u51C6\u3002";
+  } else if (snapshot.signal) {
+    message = "AIHOT \u6709\u91CD\u7F6E\u5361\u53D1\u653E\u9884\u544A\uFF0C\u5177\u4F53\u65F6\u6BB5\u5F85\u5B9A\u3002";
+  }
+  if (snapshot.redemption) message += " \u516C\u5F00\u5151\u6362\u671F\u9650\u89C1\u9762\u677F\uFF0C\u8BF7\u6838\u5BF9\u8D26\u6237\u5185\u7684\u6709\u6548\u671F\u3002";
+  return { structuredContent: snapshot, content: [{ type: "text", text: message }] };
 });
 await server.connect(new StdioServerTransport());
